@@ -22,20 +22,57 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Extract source
-        run: unzip -q src.zip -d source
+        run: unzip -q src.zip -d .
+
+      - name: Create Gradle project files
+        run: |
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  maven { url = 'https://maven.fabricmc.net/' }
+                  gradlePluginPortal()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = 'PulsePvP'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'fabric-loom' version '1.9.2'
+          }
+
+          version = '1.0.0'
+          group = 'dev.pulse'
+
+          repositories {
+              mavenCentral()
+          }
+
+          dependencies {
+              minecraft 'com.mojang:minecraft:1.21.4'
+              mappings 'net.fabricmc:yarn:1.21.4+build.8:v2'
+              modImplementation 'net.fabricmc:fabric-loader:0.16.10'
+              modImplementation 'net.fabricmc.fabric-api:fabric-api:0.119.2+1.21.4'
+          }
+
+          java {
+              toolchain {
+                  languageVersion = JavaLanguageVersion.of(21)
+              }
+          }
+          EOF
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2G
+          org.gradle.parallel=true
+          EOF
 
       - name: Build mod
-        run: |
-          BUILD_FILE=$(find source -type f \( -name build.gradle -o -name build.gradle.kts \) | head -n 1)
-          if [ -z "$BUILD_FILE" ]; then
-            echo "Gradle project not found"
-            exit 1
-          fi
-          cd "$(dirname "$BUILD_FILE")"
-          gradle build
+        run: gradle build
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
           name: PULSE-PvP-1.21.4
-          path: source/**/build/libs/
+          path: build/libs/*.jar
