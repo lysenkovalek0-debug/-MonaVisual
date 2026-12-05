@@ -38,4 +38,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: PULSE-PvP-1.21.4
-          path: source/**/build/libs/*.jar
+          path: source/**/build/libs/
